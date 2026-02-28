@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SISTEMA LEY 1952 - FULL STACK</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; background: #eef2f7; color: #333; }
+        .container { max-width: 900px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 25px; border-top: 5px solid #3498db; }
+        h2 { margin-top: 0; color: #1a3a5a; font-size: 1.4em; }
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        /* Colores por Módulo */
+        .m1 { border-top-color: #3498db; } /* Noticia - Azul */
+        .m2 { border-top-color: #fd7e14; } /* Asignación - Naranja */
+        .m4 { border-top-color: #9b59b6; } /* Calificación - Morado */
+        .m5 { border-top-color: #27ae60; } /* Fallo - Verde */
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .btn-refresh { background: #6c757d; width: auto; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="text-align: center; color: #1a3a5a;">⚖️ Proceso Disciplinario Completo (Ley 1952)</h1>
+
+    <div class="card m1">
+        <h2>📝 Módulo 1: Noticia Disciplinaria</h2>
+        <input type="text" id="investigado" placeholder="Nombre del implicado">
+        <textarea id="motivo" placeholder="Descripción de la falta o queja"></textarea>
+        <button style="background: #3498db;" onclick="registrarNoticia()">Registrar Noticia</button>
+    </div>
+
+    <div class="card m2">
+        <h2>📂 Módulo 2: Reparto y Asignación</h2>
+        <input type="text" id="comisionado" placeholder="Nombre del Comisionado">
+        <input type="text" id="cedula" placeholder="Cédula del Funcionario">
+        <button style="background: #fd7e14;" onclick="asignar()">Asignar Proceso</button>
+    </div>
+
+    <div class="card m4">
+        <h2>🔍 Módulo 4: Calificación jurídica</h2>
+        <input type="number" id="idCalificar" placeholder="ID del Proceso">
+        <select id="tipoJuicio">
+            <option value="ORDINARIO">Juicio Ordinario</option>
+            <option value="VERBAL">Juicio Verbal (Ley 1952)</option>
+        </select>
+        <button style="background: #9b59b6;" onclick="calificar()">Direccionar Proceso</button>
+    </div>
+
+    <div class="card m5">
+        <h2>🔨 Módulo 5: Sentencia y Fallo</h2>
+        <select id="decision">
+            <option value="SANCIONATORIO">SANCIONATORIO</option>
+            <option value="ABSOLUTORIO">ABSOLUTORIO</option>
+        </select>
+        <input type="text" id="sancion" placeholder="Sanción (Ej: Destitución)">
+        <button style="background: #27ae60;" onclick="emitirFallo()">Emitir Fallo Final</button>
+    </div>
+
+    <div class="card">
+        <h2>📊 Consolidado de Procesos</h2>
+        <button class="btn-refresh" onclick="cargarTodo()">🔄 Actualizar Listas</button>
+        <div id="tablasResultados">
+            <table id="tablaNoticias">
+                <thead><tr><th>ID</th><th>Investigado</th><th>Motivo</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const api = "/api/procesos";
+
+    async function registrarNoticia() {
+        const data = { investigado: document.getElementById('investigado').value, motivo: document.getElementById('motivo').value };
+        await fetch(`${api}/noticia`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        alert("Noticia registrada");
+        cargarTodo();
+    }
+
+    async function asignar() {
+        const data = { nombreComisionado: document.getElementById('comisionado').value, cedulaComisionado: document.getElementById('cedula').value };
+        await fetch(`${api}/asignar`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        alert("Comisionado asignado");
+        cargarTodo();
+    }
+
+    async function calificar() {
+        const id = document.getElementById('idCalificar').value;
+        const eleccion = document.getElementById('tipoJuicio').value;
+        const res = await fetch(`${api}/calificar/${id}?eleccion=${eleccion}`, { method: 'POST' });
+        const texto = await res.text();
+        alert(texto);
+    }
+
+    async function emitirFallo() {
+        const data = { decision: document.getElementById('decision').value, sancion: document.getElementById('sancion').value };
+        await fetch(`${api}/emitir-fallo`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        alert("Fallo emitido");
+    }
+
+    async function cargarTodo() {
+        // Cargar Noticias
+        const resN = await fetch(`${api}/listar-noticias`);
+        const noticias = await resN.json();
+        const tbodyN = document.querySelector('#tablaNoticias tbody');
+        tbodyN.innerHTML = noticias.map(n => `<tr><td>${n.id}</td><td>${n.investigado}</td><td>${n.motivo}</td></tr>`).join('');
+    }
+
+    window.onload = cargarTodo;
+</script>
+
+</body>
+</html>
